@@ -1,0 +1,72 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: cmd /c build.cmd
+
+      - name: Test the decisions
+        run: |
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          $src = Get-ChildItem src\*.cs | Where-Object Name -ne 'Program.cs' | ForEach-Object FullName
+          & $csc /nologo /out:Tests.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll tests\Tests.cs $src
+          .\Tests.exe
+          exit $LASTEXITCODE
+
+      - name: Add two virtual sound outputs
+        run: tests\add-test-outputs.ps1
+
+      - name: Test real switching
+        run: tests\integration.ps1
+
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: |
+            shots/
+            report.txt
+          if-no-files-found: ignore
+
+      - name: Show the screenshots on the ci-results branch
+        if: always()
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          [ -d shots ] || exit 0
+          mkdir ../results && cp -r shots report.txt ../results/ 2>/dev/null || true
+          cd ../results
+          git init -q -b ci-results
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Results for ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" ci-results
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = 'v' + (Get-Item HeadphoneToggle.exe).VersionInfo.ProductVersion
+          Get-FileHash HeadphoneToggle.exe | Format-List
+          $ErrorActionPreference = 'Continue'
+          gh release view $version 2>$null | Out-Null
+          if ($LASTEXITCODE -eq 0) { gh release upload $version HeadphoneToggle.exe --clobber }
+          else { gh release create $version HeadphoneToggle.exe --title "HeadphoneToggle $version" --notes "Download HeadphoneToggle.exe and double-click it." --target $env:GITHUB_SHA }
+          exit $LASTEXITCODE
