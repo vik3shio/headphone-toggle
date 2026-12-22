@@ -137,7 +137,7 @@ namespace HeadphoneToggle
             {
                 if (speakers != null) return Go(speakers, Role.Speakers);
                 if (HasInactive(devices, Role.Speakers, cfg))
-                    return Fail("Speakers are switched off", "The sound driver turns them off while the headphone jack is in use.");
+                    return Fail("Speakers are switched off", "The sound driver does this while the headphone jack is in use.");
                 return Fail("No speakers found", "Open the settings to choose which device is your speakers.");
             }
             if (phones != null) return Go(phones, Role.Headphones);

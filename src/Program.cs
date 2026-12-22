@@ -8,8 +8,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("HeadphoneToggle")]
 [assembly: AssemblyProduct("HeadphoneToggle")]
 [assembly: AssemblyDescription("One key switches sound between headphones and speakers")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyInformationalVersion("1.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyInformationalVersion("1.0.1")]
 
 namespace HeadphoneToggle
 {

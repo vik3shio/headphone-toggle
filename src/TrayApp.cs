@@ -75,6 +75,7 @@ namespace HeadphoneToggle
         readonly Popup popup = new Popup();
         readonly SynchronizationContext ui;
         SettingsForm settings;
+        Hotkey active;
         DateTime quietUntil = DateTime.UtcNow.AddSeconds(15);
 
         public TrayApp(string configPath, bool showSettings)
@@ -84,12 +85,7 @@ namespace HeadphoneToggle
             ui = SynchronizationContext.Current;
 
             keys.Pressed += delegate { SwitchNow(); };
-            bool keyWorks = keys.Set(cfg.Key);
-            if (!keyWorks && cfg.Key.Equals(Hotkey.Default) && keys.Set(Hotkey.Fallback))
-            {
-                cfg.Key = Hotkey.Fallback;
-                keyWorks = true;
-            }
+            bool keyWorks = StartKey();
 
             tray.ContextMenuStrip = new ContextMenuStrip();
             tray.ContextMenuStrip.Opening += delegate(object s, System.ComponentModel.CancelEventArgs e)
@@ -109,18 +105,29 @@ namespace HeadphoneToggle
 
             if (showSettings || !keyWorks) OpenSettings();
             if (!keyWorks) settings.ShowKeyProblem();
+            else if (!active.Equals(cfg.Key))
+                popup.Display(Role.Ignore, cfg.Key + " is taken by another program", "Use " + active + " for now.");
+        }
+
+        // The saved key stays as it is, so it works again once the other program lets go of it.
+        bool StartKey()
+        {
+            active = cfg.Key;
+            if (keys.Set(active)) return true;
+            active = cfg.Key.Backup;
+            return keys.Set(active);
         }
 
         public Config Config { get { return cfg; } }
         public List<OutputDevice> Devices() { return audio.GetOutputs(); }
         public string CurrentId() { return audio.GetDefaultId(); }
-        public void PauseHotkey(bool paused) { if (paused) keys.Clear(); else keys.Set(cfg.Key); }
+        public void PauseHotkey(bool paused) { if (paused) keys.Clear(); else StartKey(); }
         public bool StartsWithWindows { get { return Installer.StartsWithWindows; } set { Installer.StartsWithWindows = value; } }
 
         public bool TrySetHotkey(Hotkey key)
         {
-            if (!keys.Set(key)) { keys.Set(cfg.Key); return false; }
-            cfg.Key = key;
+            if (!keys.Set(key)) { StartKey(); return false; }
+            cfg.Key = active = key;
             cfg.Save(configPath);
             Refresh();
             return true;
@@ -179,7 +186,7 @@ namespace HeadphoneToggle
                 tray.Icon = Icon.FromHandle(b.GetHicon());
             if (old != null) { DestroyIcon(old.Handle); old.Dispose(); }
 
-            string tip = (now == null ? "No sound output" : now.Name) + "\n" + cfg.Key + " to switch";
+            string tip = (now == null ? "No sound output" : now.Name) + "\n" + active + " to switch";
             tray.Text = tip.Length > 63 ? tip.Substring(0, 63) : tip;   // Windows Forms allows 63 characters
             if (includeSettings && settings != null && !settings.IsDisposed) settings.RefreshDevices();
         }
@@ -187,7 +194,7 @@ namespace HeadphoneToggle
         void BuildMenu(ToolStripItemCollection items)
         {
             while (items.Count > 0) items[0].Dispose();
-            ToolStripItem first = items.Add("Switch now  (" + cfg.Key + ")", null, delegate { SwitchNow(); });
+            ToolStripItem first = items.Add("Switch now  (" + active + ")", null, delegate { SwitchNow(); });
             first.Font = new Font(first.Font, FontStyle.Bold);
             items.Add(new ToolStripSeparator());
             string current = audio.GetDefaultId();

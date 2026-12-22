@@ -13,8 +13,10 @@ namespace HeadphoneToggle
 
         public Hotkey(uint mods, Keys key) { Mods = mods; Key = key & Keys.KeyCode; }
 
-        public static readonly Hotkey Default = new Hotkey(0, Keys.F7);
-        public static readonly Hotkey Fallback = new Hotkey(ModCtrl | ModAlt, Keys.F7);
+        public static readonly Hotkey Default = new Hotkey(0, Keys.F8);
+
+        // Used while another program holds the chosen key.
+        public Hotkey Backup { get { return new Hotkey(Mods | ModCtrl | ModAlt, Key); } }
 
         // A bare key is taken away from every other program, so keys needed for typing are refused.
         public bool IsSafe
