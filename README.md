@@ -2,7 +2,7 @@
 
 One key switches Windows 11 sound between your headphones and your speakers. It works with aux, USB, wireless dongle and Bluetooth headphones.
 
-Press **F7**. A small message shows where your sound is now going:
+Press **F8** (**Fn+F8** on some laptops). A small message shows where your sound is now going:
 
 - on speakers: switches to the headphones that are connected
 - on headphones: switches back to the Realtek speakers
@@ -20,7 +20,7 @@ To build it yourself instead, clone this repository and run `build.cmd install`.
 
 Open **HeadphoneToggle** from the Start menu.
 
-- **Switch key:** click the box and press the key you want.
+- **Switch key:** click the box and press the key you want. If another program already uses it, Ctrl+Alt plus that key works until it is free.
 - **Your sound outputs:** each output is labelled Headphones, Speakers or Not used. The labels are guesses, so fix any that are wrong.
 
 You can also left-click the tray icon to switch, or right-click it to pick an output.
@@ -36,7 +36,7 @@ To use a mouse button, a Stream Deck or a laptop's special key, have it run:
 Windows can only switch between outputs it lists separately. Some Realtek drivers treat the aux jack and the speakers as one output, or turn the speakers off while something is plugged in.
 
 - **Desktop PC:** open Realtek Audio Console > Device advanced settings, and choose to play two different audio streams from the front and rear outputs. The front jack then becomes its own output.
-- **Laptop:** many laptop drivers do not have that setting. A small USB to 3.5 mm adapter gives the headphones their own output.
+- **Laptop:** many laptop drivers do not have that setting, and HeadphoneToggle then says "Speakers are switched off". A small USB to 3.5 mm adapter gives the headphones their own output.
 
 USB, dongle and Bluetooth headphones are always separate, so they are not affected.
 
