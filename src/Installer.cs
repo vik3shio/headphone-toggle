@@ -95,7 +95,16 @@ namespace HeadphoneToggle
                 try { File.Move(Exe, aside); break; }
                 catch (IOException) { if (attempt == 40) throw; Thread.Sleep(150); }
             }
-            if (Directory.GetFileSystemEntries(Folder).Length == 0) Directory.Delete(Folder);
+            // The copy that is closing can hold the folder for a moment.
+            for (int attempt = 0; attempt < 40; attempt++)
+            {
+                try
+                {
+                    if (Directory.GetFileSystemEntries(Folder).Length == 0) Directory.Delete(Folder);
+                    return;
+                }
+                catch (IOException) { Thread.Sleep(150); }
+            }
         }
 
         static void CreateShortcut()

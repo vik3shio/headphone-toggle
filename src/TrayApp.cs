@@ -240,7 +240,8 @@ namespace HeadphoneToggle
         public static string Text(IAudio audio, Config cfg)
         {
             System.Text.StringBuilder sb = new System.Text.StringBuilder();
-            sb.AppendLine("HeadphoneToggle " + Application.ProductVersion + " on " + Environment.OSVersion);
+            object build = Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion", "CurrentBuild", "?");
+            sb.AppendLine("HeadphoneToggle " + Application.ProductVersion + " on Windows build " + build);
             sb.AppendLine("Key: " + cfg.Key);
             string current = audio.GetDefaultId();
             foreach (OutputDevice d in audio.GetOutputs())

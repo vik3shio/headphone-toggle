@@ -35,6 +35,8 @@ namespace HeadphoneToggle
             string config = Config.DefaultPath;
             try
             {
+                // Windows cannot remove a folder that a running program is working in.
+                if (command != "--report") Directory.SetCurrentDirectory(Path.GetTempPath());
                 switch (command)
                 {
                     case "":
@@ -62,7 +64,7 @@ namespace HeadphoneToggle
             }
             catch (Exception e)
             {
-                MessageBox.Show(e.Message, "HeadphoneToggle could not start", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(e.Message, "HeadphoneToggle ran into a problem", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return 3;
             }
         }
