@@ -67,7 +67,8 @@ jobs:
           $version = 'v' + (Get-Item HeadphoneToggle.exe).VersionInfo.ProductVersion
           Get-FileHash HeadphoneToggle.exe | Format-List
           $ErrorActionPreference = 'Continue'
-          foreach ($r in gh release list --json tagName,isDraft | ConvertFrom-Json) {
+          $releases = gh release list --json tagName,isDraft | ConvertFrom-Json
+          foreach ($r in $releases) {
             if (-not $r.isDraft) { gh release edit $r.tagName --draft }
           }
           gh release view $version 2>$null | Out-Null
