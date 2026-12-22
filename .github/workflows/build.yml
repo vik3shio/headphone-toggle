@@ -16,7 +16,7 @@ jobs:
       run:
         shell: powershell
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Build
         run: cmd /c build.cmd
@@ -37,7 +37,7 @@ jobs:
 
       - name: Keep the screenshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: test-results
           path: |
@@ -59,14 +59,22 @@ jobs:
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Results for ${GITHUB_SHA::7}"
           git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" ci-results
 
-      - name: Publish the release
+      # Draft releases can only be seen and downloaded by people with write access to the repository.
+      - name: Save the download as a private draft
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $version = 'v' + (Get-Item HeadphoneToggle.exe).VersionInfo.ProductVersion
           Get-FileHash HeadphoneToggle.exe | Format-List
           $ErrorActionPreference = 'Continue'
+          foreach ($r in gh release list --json tagName,isDraft | ConvertFrom-Json) {
+            if (-not $r.isDraft) { gh release edit $r.tagName --draft }
+          }
           gh release view $version 2>$null | Out-Null
           if ($LASTEXITCODE -eq 0) { gh release upload $version HeadphoneToggle.exe --clobber }
-          else { gh release create $version HeadphoneToggle.exe --title "HeadphoneToggle $version" --notes "Download HeadphoneToggle.exe and double-click it." --target $env:GITHUB_SHA }
-          exit $LASTEXITCODE
+          else { gh release create $version HeadphoneToggle.exe --draft --title "HeadphoneToggle $version" --notes "Download HeadphoneToggle.exe and double-click it." --target $env:GITHUB_SHA }
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $all = gh release list --json tagName,isDraft | ConvertFrom-Json
+          $all | Format-Table | Out-String
+          if ($all | Where-Object { -not $_.isDraft }) { Write-Host 'A release is still public.'; exit 1 }
+          exit 0
