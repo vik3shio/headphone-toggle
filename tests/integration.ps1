@@ -121,11 +121,11 @@ Write-Host "`n-- F7 already taken by another program"
 (Get-Content $settings) -replace '^hotkey=.*', 'hotkey=F7' | Set-Content $settings -Encoding UTF8
 [void][Native.Keys]::RegisterHotKey([IntPtr]::Zero, 99, 0, 0x76)
 Start-App '--background'
-Check ((Get-Content $settings) -contains 'hotkey=Ctrl+Alt+F7') 'falls back to Ctrl+Alt+F7'
+Check ((Get-Content $settings) -contains 'hotkey=F7') 'keeps F7 as the chosen key'
 Set-AudioDevice -ID $speakers.ID | Out-Null
 Start-Sleep 1
 Press 0x11, 0x12, 0x76
-Check (WaitFor $phones.ID) 'and that key works'
+Check (WaitFor $phones.ID) 'Ctrl+Alt+F7 works meanwhile'
 [void][Native.Keys]::UnregisterHotKey([IntPtr]::Zero, 99)
 
 Write-Host "`n-- Headphones unplugged"
@@ -157,7 +157,7 @@ Write-Host "`n-- Update and uninstall"
 [void](Run-App .\HeadphoneToggle.exe)
 Start-Sleep 3
 Check (@(Get-Process HeadphoneToggle).Count -eq 1) 'updates while it is running'
-Check ((Get-Content $settings) -contains 'hotkey=Ctrl+Alt+F7') 'an update keeps the settings'
+Check ((Get-Content $settings) -contains 'hotkey=F7') 'an update keeps the settings'
 [void](Run-App $installed @('--uninstall', '--quiet'))
 Start-Sleep 2
 Check (-not (Test-Path $folder) -and -not (Test-Path (Split-Path $settings))) 'uninstall removes its files'
