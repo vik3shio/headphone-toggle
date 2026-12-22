@@ -46,7 +46,9 @@ function Start-App($arguments) {
 
 $outputs = @(Get-AudioDevice -List | Where-Object Type -eq 'Playback')
 if ($outputs.Count -lt 2) { throw "Two sound outputs are needed, found $($outputs.Count)." }
-$phones = $outputs[0]; $speakers = $outputs[1]
+$phones = $outputs | Where-Object Name -like '*Hi-Fi Cable*' | Select-Object -First 1
+$speakers = $outputs | Where-Object Name -notlike '*Hi-Fi Cable*' | Select-Object -First 1
+if (-not $phones -or -not $speakers) { throw 'Both virtual sound cards are needed.' }
 Write-Host "Headphones: $($phones.Name)`nSpeakers:   $($speakers.Name)"
 
 $folder = "$env:LOCALAPPDATA\Programs\HeadphoneToggle"
@@ -56,7 +58,7 @@ $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 New-Item (Split-Path $settings) -ItemType Directory -Force | Out-Null
 "hotkey=F7", "device=Headphones|$($phones.ID)|$($phones.Name)", "device=Speakers|$($speakers.ID)|$($speakers.Name)" |
     Set-Content $settings -Encoding UTF8
-foreach ($o in $outputs | Select-Object -Skip 2) { "device=Ignore|$($o.ID)|$($o.Name)" | Add-Content $settings -Encoding UTF8 }
+foreach ($o in $outputs | Where-Object { $_.ID -ne $phones.ID -and $_.ID -ne $speakers.ID }) { "device=Ignore|$($o.ID)|$($o.Name)" | Add-Content $settings -Encoding UTF8 }
 
 Write-Host "`n-- Install by double-click"
 [void](Run-App .\HeadphoneToggle.exe)
@@ -128,13 +130,15 @@ Check (WaitFor $phones.ID) 'and that key works'
 
 Write-Host "`n-- Headphones unplugged"
 Set-AudioDevice -ID $speakers.ID | Out-Null
-$pnp = Get-PnpDevice -Class AudioEndpoint | Where-Object { $_.InstanceId -like "*$($phones.ID)*" }
-$pnp | Disable-PnpDevice -Confirm:$false -ErrorAction SilentlyContinue
+# Switching off the whole virtual sound card looks the same to programs as pulling out a dongle.
+$card = [regex]::Match($phones.Name, '\(([^()]+)\)$').Groups[1].Value
+$pnp = Get-PnpDevice -Class MEDIA -PresentOnly | Where-Object FriendlyName -like "*$card*"
+$pnp | Disable-PnpDevice -Confirm:$false
 Start-Sleep 3
 $left = @(Get-AudioDevice -List | Where-Object ID -eq $phones.ID).Count
 if ($left -eq 0) {
     Press 0x11, 0x12, 0x76
-    Start-Sleep 1
+    Start-Sleep -Milliseconds 600
     Shot '4-unplugged'
     Check ((Now) -eq $speakers.ID) 'stays on the speakers'
     Check ([bool](Get-Process HeadphoneToggle -ErrorAction SilentlyContinue)) 'keeps running'
@@ -144,7 +148,7 @@ if ($left -eq 0) {
     Start-Sleep 1
     Press 0x11, 0x12, 0x76
     Check (WaitFor $phones.ID) 'works again once they are back'
-} else { Write-Host 'skipped: this machine cannot unplug a virtual output' }
+} else { Check $false 'the test could unplug the headphones' }
 
 [void](Run-App $installed @('--report', "$PWD\report.txt"))
 Get-Content report.txt
