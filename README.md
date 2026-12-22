@@ -9,12 +9,14 @@ Press **F8** (**Fn+F8** on some laptops). A small message shows where your sound
 
 ## Install
 
-1. Open [Releases](../../releases/latest) and download `HeadphoneToggle.exe`.
-2. Double-click it. If Windows says it protected your PC, click **More info**, then **Run anyway**. That message appears because the program is not signed with a paid certificate.
+1. Click **Code > Download ZIP** on this page and unzip it, or clone the repository.
+2. Open a terminal in that folder and run:
 
-It installs for your user only, starts with Windows and sits in the tray. Do the same on every PC you want it on.
+```
+build.cmd install
+```
 
-To build it yourself instead, clone this repository and run `build.cmd install`. It uses the compiler that comes with Windows.
+This builds the program with the compiler that comes with Windows, so there is nothing else to install. It installs for your user only, starts with Windows and sits in the tray. Do the same on every PC you want it on.
 
 ## Change the key or the devices
 
