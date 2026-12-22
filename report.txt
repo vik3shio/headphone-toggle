@@ -1,0 +1,5 @@
+HeadphoneToggle 1.0.1 on Windows build 26100
+Key: F7
+  Speakers | CABLE In 16ch (VB-Audio Virtual Cable) | LineLevel | ROOT | active | {0.0.0.00000000}.{329d0df1-984f-44c9-a697-40ef1a2f0a18}
+* Headphones | Hi-Fi Cable Input (VB-Audio Hi-Fi Cable) | Speakers | ROOT | active | {0.0.0.00000000}.{3a984702-a488-44dc-a0a0-680e215103fe}
+  Ignore | CABLE Input (VB-Audio Virtual Cable) | Speakers | ROOT | active | {0.0.0.00000000}.{ff168cbf-adeb-4d86-84e3-4cb135fe0cca}
