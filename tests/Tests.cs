@@ -46,6 +46,7 @@ static class Tests
         Equal(Role.Speakers, Classifier.Guess(Speakers), "Realtek speakers");
         Equal(Role.Headphones, Classifier.Guess(Aux), "Realtek headphone jack");
         Equal(Role.Headphones, Classifier.Guess(Dongle), "USB headset that Windows calls Speakers");
+        Equal(Role.Headphones, Classifier.Guess(Dev("Speakers (HyperX Cloud Flight Wireless)", "USB", FormFactor.Speakers, true)), "HyperX dongle that Windows calls Speakers");
         Equal(Role.Ignore, Classifier.Guess(Screen), "monitor over HDMI");
         Equal(Role.Headphones, Classifier.Guess(Dev("Realtek HD Audio 2nd output (Realtek(R) Audio)", "HDAUDIO", FormFactor.Speakers, true)), "front panel jack");
         Equal(Role.Speakers, Classifier.Guess(Dev("Speakers (Realtek USB Audio)", "USB", FormFactor.Speakers, true)), "Realtek chip wired over USB");

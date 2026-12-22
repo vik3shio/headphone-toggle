@@ -32,6 +32,13 @@ function Shot($name) {
         $bmp.Save("$PWD\shots\$name.png")
     } catch { Write-Host "no screenshot: $_" }
 }
+# Start-Process -Wait would also wait for the copy that the installer leaves running.
+function Run-App($file, [string[]]$arguments) {
+    if ($arguments) { $p = Start-Process $file -ArgumentList $arguments -PassThru } else { $p = Start-Process $file -PassThru }
+    [void]$p.Handle   # keeps the exit code readable
+    if (-not $p.WaitForExit(30000)) { Shot 'stuck'; $p.Kill(); throw "$file $arguments did not finish" }
+    return $p.ExitCode
+}
 function Start-App($arguments) {
     if ($arguments) { Start-Process $installed -ArgumentList $arguments } else { Start-Process $installed }
     Start-Sleep 3
@@ -52,7 +59,7 @@ New-Item (Split-Path $settings) -ItemType Directory -Force | Out-Null
 foreach ($o in $outputs | Select-Object -Skip 2) { "device=Ignore|$($o.ID)|$($o.Name)" | Add-Content $settings -Encoding UTF8 }
 
 Write-Host "`n-- Install by double-click"
-Start-Process .\HeadphoneToggle.exe -Wait
+[void](Run-App .\HeadphoneToggle.exe)
 Start-Sleep 3
 Check (Test-Path $installed) 'program is installed'
 Check ((Get-ItemProperty $run).HeadphoneToggle -eq "`"$installed`" --background") 'starts with Windows'
@@ -83,20 +90,20 @@ Check ($good -eq 30) "30 presses in a row ($good correct)"
 
 Write-Host "`n-- Other ways to switch"
 Set-AudioDevice -ID $speakers.ID | Out-Null
-Start-Process $installed -ArgumentList '--toggle' -Wait
+[void](Run-App $installed @('--toggle'))
 Check (WaitFor $phones.ID) '--toggle while it is running'
 Set-AudioDevice -ID $speakers.ID | Out-Null
 Start-Sleep 1
 Press 0x76
 Check (WaitFor $phones.ID) 'follows a change made in Windows itself'
-Start-Process $installed -ArgumentList '--quit' -Wait
+[void](Run-App $installed @('--quit'))
 Start-Sleep 2
 Check (-not (Get-Process HeadphoneToggle -ErrorAction SilentlyContinue)) 'closes'
 Press 0x76
 Start-Sleep 1
 Check ((Now) -eq $phones.ID) 'gives the key back when closed'
-$p = Start-Process $installed -ArgumentList '--toggle' -Wait -PassThru
-Check ((WaitFor $speakers.ID) -and $p.ExitCode -eq 0) '--toggle while it is not running'
+$code = Run-App $installed '--toggle'
+Check ((WaitFor $speakers.ID) -and $code -eq 0) '--toggle while it is not running'
 
 Write-Host "`n-- Another key"
 (Get-Content $settings) -replace '^hotkey=.*', 'hotkey=Ctrl+Alt+H' | Set-Content $settings -Encoding UTF8
@@ -105,7 +112,7 @@ Press 0x11, 0x12, 0x48
 Check (WaitFor $phones.ID) 'Ctrl+Alt+H works'
 Start-App '--background'
 Check (@(Get-Process HeadphoneToggle).Count -eq 1) 'a second start does not run twice'
-Start-Process $installed -ArgumentList '--quit' -Wait
+[void](Run-App $installed @('--quit'))
 Start-Sleep 2
 
 Write-Host "`n-- F7 already taken by another program"
@@ -139,15 +146,15 @@ if ($left -eq 0) {
     Check (WaitFor $phones.ID) 'works again once they are back'
 } else { Write-Host 'skipped: this machine cannot unplug a virtual output' }
 
-Start-Process $installed -ArgumentList '--report', "$PWD\report.txt" -Wait
+[void](Run-App $installed @('--report', "$PWD\report.txt"))
 Get-Content report.txt
 
 Write-Host "`n-- Update and uninstall"
-Start-Process .\HeadphoneToggle.exe -Wait
+[void](Run-App .\HeadphoneToggle.exe)
 Start-Sleep 3
 Check (@(Get-Process HeadphoneToggle).Count -eq 1) 'updates while it is running'
 Check ((Get-Content $settings) -contains 'hotkey=Ctrl+Alt+F7') 'an update keeps the settings'
-Start-Process $installed -ArgumentList '--uninstall', '--quiet' -Wait
+[void](Run-App $installed @('--uninstall', '--quiet'))
 Start-Sleep 2
 Check (-not (Test-Path $folder) -and -not (Test-Path (Split-Path $settings))) 'uninstall removes its files'
 Check (-not (Get-ItemProperty $run).HeadphoneToggle) 'uninstall removes the startup entry'
